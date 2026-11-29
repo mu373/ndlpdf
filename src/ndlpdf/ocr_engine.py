@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import ocr
-
+from model_download import resolve_model_paths
 
 # Vertical → standard punctuation mapping.
 # ndlocr-lite outputs vertical presentation forms because that is what the
@@ -61,7 +61,7 @@ _VERTICAL_PUNCT_TABLE = str.maketrans(
 def load_models(device: str = "cpu"):
     """Load ndlocr-lite detection and recognition models.
 
-    Model weights are resolved from the installed ndlocr-lite package.
+    Model weights are downloaded and cached by ndlocr-lite on first use.
     Three recognizers handle different character counts via cascade:
     rec30 (<=30 chars), rec50 (<=50), rec100 (<=100).
 
@@ -77,23 +77,19 @@ def load_models(device: str = "cpu"):
     """
     base_dir = Path(ocr.__file__).resolve().parent
     args = argparse.Namespace(
-        det_weights=str(base_dir / "model" / "deim-s-1024x1024.onnx"),
+        det_weights=None,
+        rec_weights=None,
+        rec_weights30=None,
+        rec_weights50=None,
         det_classes=str(base_dir / "config" / "ndl.yaml"),
-        rec_weights=str(
-            base_dir / "model" / "parseq-ndl-16x768-100-tiny-165epoch-tegaki2.onnx"
-        ),
-        rec_weights30=str(
-            base_dir / "model" / "parseq-ndl-16x256-30-tiny-192epoch-tegaki3.onnx"
-        ),
-        rec_weights50=str(
-            base_dir / "model" / "parseq-ndl-16x384-50-tiny-146epoch-tegaki2.onnx"
-        ),
+        enable_tcy=True,
         rec_classes=str(base_dir / "config" / "NDLmoji.yaml"),
         det_score_threshold=0.2,
         det_conf_threshold=0.25,
         det_iou_threshold=0.2,
         device=device,
     )
+    resolve_model_paths(args, base_dir / "model")
     detector = ocr.get_detector(args)
     rec30 = ocr.get_recognizer(args, weights_path=args.rec_weights30)
     rec50 = ocr.get_recognizer(args, weights_path=args.rec_weights50)
@@ -151,7 +147,7 @@ def ocr_page(np_image, imgname, detector, rec30, rec50, rec100) -> list[dict]:
             if det["class_index"] == 0:
                 resultobj[0][0].append([xmin, ymin, xmax, ymax])
             resultobj[1][det["class_index"]].append(
-                [xmin, ymin, xmax, ymax, conf, char_count]
+                [xmin, ymin, xmax, ymax, conf, char_count, det["pred_markdown_style"]]
             )
 
         img_h, img_w = np_image.shape[:2]

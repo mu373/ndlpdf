@@ -18,7 +18,7 @@ cd ndlpdf
 uv sync
 ```
 
-This installs ndlocr-lite (with ~150MB of ONNX model weights) from GitHub.
+This installs ndlocr-lite from PyPI. The first OCR run downloads the model weights from the National Diet Library and caches them for subsequent runs.
 
 ## Usage
 

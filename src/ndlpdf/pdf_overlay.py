@@ -53,10 +53,7 @@ def _draw_text_layer(c: canvas.Canvas, img_h, ocr_results, debug=False):
     for result in ocr_results:
         bbox = result["bbox"]
         text = result["text"]
-        if result["is_vertical"]:
-            size = bbox[2] * 3 / 4
-        else:
-            size = bbox[3]
+        size = bbox[2] * 3 / 4 if result["is_vertical"] else bbox[3]
         if size < 1:
             continue
         if debug:
